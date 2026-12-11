@@ -36,6 +36,11 @@ build:
         - set CARGO_PROFILE_RELEASE_LTO=fat
         # Deal with OpenSSL vendoring
         - set OPENSSL_DIR=%LIBRARY_PREFIX%
+        # aws-lc-sys's ARM64 assembly uses GAS syntax, which cl.exe skips, so the
+        # link fails on the missing objects. Assemble it with clang-cl instead.
+        - if: target_platform == "win-arm64"
+          then:
+            - set "AWS_LC_SYS_CC=clang-cl"
         # Install the Python package using maturin
         - python -m pip install %SRC_DIR%\hf_xet -vv --no-deps --no-build-isolation
         # Generate the THIRDPARTY.yml file
@@ -62,6 +67,8 @@ requirements:
     - ${{ compiler('rust') }}
     - cargo-bundle-licenses
     - pkgconf
+    - if: target_platform == "win-arm64"
+      then: clang
   host:
     - python
     - python-abi3
